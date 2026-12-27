@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- build.sh fills in the name and the bundle ID from Info.plist. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>ID.agent</string>
+  <key>BundleProgram</key><string>Contents/MacOS/NAME</string>
+  <key>AssociatedBundleIdentifiers</key><array><string>ID</string></array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+  <key>LimitLoadToSessionType</key><string>Aqua</string>
+  <key>ProcessType</key><string>Interactive</string>
+  <key>ThrottleInterval</key><integer>2</integer>
+</dict>
+</plist>
