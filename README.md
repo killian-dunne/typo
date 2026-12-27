@@ -9,6 +9,8 @@
 - **Your text never leaves your Mac.** A small AI model runs on the Mac itself, even without Wi-Fi.
 - **It's free and open source.**
 
+Feel free to star it if you like it!
+
 ## Install
 
 Paste this into Claude Code, Codex or another coding agent:
