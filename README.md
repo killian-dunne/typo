@@ -2,7 +2,7 @@
 
 **Typo fixes your typos while you type, in almost any Mac app.** You keep typing, and Typo corrects the mistakes behind your cursor.
 
-<img src="docs/demo.gif" width="560" alt="Video: messages full of typos are typed in Slack and in Gmail, in English and Spanish, and each typo is fixed a moment later.">
+<img src="docs/demo.webp" width="560" alt="Video: messages full of typos are typed in Slack and in Gmail, in English and Spanish, and each typo is fixed a moment later.">
 
 - **It reads the whole sentence.** `I was talkinga bout teh new design` becomes `I was talking about the new design`.
 - **It keeps your words.** Typo fixes slips of the fingers and doesn't rewrite your sentences.
@@ -97,6 +97,10 @@ Click the menu bar icon, then **Uninstall…**. This removes the app, the model,
 
 </details>
 
-### Something went wrong. What now?
+### Can I contribute?
 
-[Report a problem](https://github.com/killian-dunne/typo/issues), and leave out any private text. You can also read [how Typo works](docs/how-it-works.md) or [how to build and test it](docs/building.md).
+Yes, please. [Open an issue](https://github.com/killian-dunne/typo/issues/new/choose) for a problem or an idea, or send a pull request. [CONTRIBUTING.md](CONTRIBUTING.md) explains both.
+
+### Where can I read more?
+
+See [how Typo works](docs/how-it-works.md) and [how to build and test it](docs/building.md).
