@@ -9,6 +9,8 @@ case "${1:-build}" in
 esac
 case "${1:-build}" in
   test)
+    swiftc -swift-version 5 Sources/Analytics.swift Tests/AnalyticsTests.swift -o .build/analyticsTests
+    .build/analyticsTests
     swiftc -swift-version 5 Tests/Fixture.swift -o .build/Fixture
     swiftc "${flags[@]}" "${bridge[@]}" -O "${engine[@]}" Tests/{Tests,FieldTests}.swift -o .build/tests
     export TYPING_MODEL="$PWD/$model"
@@ -79,7 +81,7 @@ case "${1:-build}" in
     exit 0
     ;;
   panel)
-    swiftc "${flags[@]}" Sources/{Product,Model,Timing,Panel,Welcome}.swift Tests/PanelTests.swift -o .build/PanelTests
+    swiftc "${flags[@]}" Sources/{Product,Analytics,Model,Timing,Panel,Welcome}.swift Tests/PanelTests.swift -o .build/PanelTests
     .build/PanelTests
     exit 0
     ;;
@@ -104,7 +106,7 @@ cp LICENSE NOTICES.md "$out/Contents/Resources/"
 swift Tools/Icon.swift .build/AppIcon.iconset
 iconutil -c icns .build/AppIcon.iconset -o "$out/Contents/Resources/AppIcon.icns"
 swiftc "${flags[@]}" "${bridge[@]}" -O -whole-module-optimization "${engine[@]}" \
-    Sources/{App,Background,Shortcuts,Panel,Welcome,Uninstall}.swift -o "$out/Contents/MacOS/$name"
+    Sources/{App,Analytics,Background,Shortcuts,Panel,Welcome,Uninstall}.swift -o "$out/Contents/MacOS/$name"
 strip -x "$out/Contents/MacOS/$name"
 # macOS ties the Accessibility permission to the bundle ID and the team, so
 # the permission survives an update. Without the certificate, the build gets a

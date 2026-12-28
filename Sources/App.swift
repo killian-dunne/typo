@@ -6,6 +6,7 @@ import SwiftUI
 @MainActor
 final class App: NSObject, NSApplicationDelegate {
     private let state = Status()
+    private let analytics = Analytics()
     private let feedback = Feedback()
     private let popover = NSPopover()
     private var item: NSStatusItem!
@@ -132,6 +133,7 @@ final class App: NSObject, NSApplicationDelegate {
             NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
                     self?.welcome = nil
+                    self?.state.setupCounts = UserDefaults.standard.bool(forKey: "shareCounts")
                     NSApp.setActivationPolicy(.accessory)
                     if self?.state.running == true { self?.feedback.show("\(Product.name) is up here", icon: "arrow.up", top: true) }
                 }
@@ -197,6 +199,7 @@ final class App: NSObject, NSApplicationDelegate {
             engine.start()
         } else if !ready && engine.listening { engine.stop() }
         if state.running != engine.listening { state.running = engine.listening }
+        analytics.reportIfDue(running: state.running)
         let label = Product.name + " · " + state.title
         if item.button?.toolTip != label {
             let symbol = state.running ? "textformat.abc" : state.enabled ? "exclamationmark.triangle" : "pause.circle"

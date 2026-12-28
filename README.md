@@ -48,7 +48,7 @@ Your agent builds the app and downloads the AI model (3.35 GB). Then you turn on
 | ⌥A | Turn Typo on or off |
 | ⌥S | Check all the text in the box |
 
-When you undo a fix, Typo leaves that word alone for the rest of the message.
+After you press ⌥Z, Typo waits five seconds before making the same correction in the same spot. Other corrections continue as usual.
 
 ### How is it different from the Mac's autocorrect?
 
@@ -63,7 +63,9 @@ A script added the typos ([samples.tsv](Tests/samples.tsv)), so your own typing 
 
 ### Is it private?
 
-Yes. Typo never saves, logs or sends what you type, and it skips password fields. Its only connection is the model download from Hugging Face ([Model.swift](Sources/Model.swift)).
+Yes. Typo never saves, logs or sends what you type, and it skips password fields. Typo downloads the model from Hugging Face ([Model.swift](Sources/Model.swift)). Spelling works offline.
+
+New installations have [anonymous counts](Sources/Analytics.swift) checked during setup. Uncheck the box before clicking Done to keep sharing off. Existing users start with sharing off. You can change your choice in the menu bar anytime. When spelling runs, Typo sends an empty request to Cloudflare once per week (Monday UTC). The first request also counts your installation. Typo remembers the week on your Mac. The [counter](Tools/counts/worker.mjs) stores weekly totals only. Cloudflare sees your IP address when connecting. The counter never saves IP addresses, device IDs, app names, text or corrections.
 
 ### Why does it need Accessibility?
 

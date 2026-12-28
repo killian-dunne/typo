@@ -1,0 +1,17 @@
+{
+  "name": "typo-counts",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": false
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "typo-counts",
+      "database_id": "d8822148-d809-4198-a721-eb37fa889ddd"
+    }
+  ]
+}

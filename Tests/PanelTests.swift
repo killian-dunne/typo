@@ -39,6 +39,7 @@ struct PanelTests {
         truncate(file.place.path, off_t(file.size))
         state.authorized = true
         state.running = true
+        state.setupCounts = true
         draw(welcome(Download(file)), "Setup-ready")
     }
 

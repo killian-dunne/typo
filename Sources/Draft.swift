@@ -122,6 +122,40 @@ struct Fix: Equatable {
     }
 }
 
+/// Each field keeps its own short-lived list of verified restorations.
+struct UndoPause {
+    private struct Entry {
+        var start: Int
+        let typed: String
+        let replacement: String
+        let until: ContinuousClock.Instant
+    }
+    private var entries: [Entry] = []
+
+    mutating func record(_ fix: Fix, now: ContinuousClock.Instant = .now) {
+        entries.removeAll { $0.until <= now }
+        entries.append(Entry(start: fix.start, typed: fix.typed, replacement: fix.replacement,
+                             until: now.advanced(by: .seconds(5))))
+    }
+
+    mutating func blocks(_ fix: Fix, now: ContinuousClock.Instant = .now) -> Bool {
+        entries.removeAll { $0.until <= now }
+        return entries.contains {
+            $0.start == fix.start && $0.typed == fix.typed && $0.replacement == fix.replacement
+        }
+    }
+
+    // Follow edits before the restored word. Replacing the word ends the pause.
+    mutating func changed(at start: Int, removed: Int, inserted: Int) {
+        entries = entries.compactMap { entry in
+            var moved = entry
+            if start + removed <= entry.start { moved.start += inserted - removed }
+            else if start < entry.start + entry.typed.utf16.count { return nil }
+            return moved
+        }
+    }
+}
+
 /// A sentence at its place on the page. `typing` is the word at the cursor.
 struct Piece {
     let start: Int

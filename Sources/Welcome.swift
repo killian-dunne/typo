@@ -41,10 +41,19 @@ struct Welcome: View {
                     Text("Press ⌥S to fix this text. Then type more, fast and badly.").foregroundStyle(.secondary)
                     Practice().frame(height: 84).clipShape(RoundedRectangle(cornerRadius: 8))
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(.primary.opacity(0.18)))
+                    VStack(alignment: .leading, spacing: 3) {
+                        CountPreference(shareCounts: $state.setupCounts)
+                        Text("One anonymous count per week. No typing tracked.")
+                            .font(.system(size: 12)).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true).padding(.leading, 19)
+                    }.padding(.top, 4)
                     HStack {
                         Text("⌥A turns it on or off. ⌥Z undoes a fix.").foregroundStyle(.secondary)
                         Spacer()
-                        Button("Done", action: close).keyboardShortcut(.defaultAction)
+                        Button("Done") {
+                            UserDefaults.standard.set(state.setupCounts, forKey: "shareCounts")
+                            close()
+                        }.keyboardShortcut(.defaultAction)
                     }.padding(.top, 4)
                 } else {
                     Text(!hasModel || !state.authorized ? "A practice box opens here after steps 1 and 2."

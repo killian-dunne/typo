@@ -44,7 +44,7 @@ final class Engine {
         var partial = false
         var mine: Set<String> = []         // lines the person typed or edited
         var pasted: [String] = []
-        var refused: Set<String> = []
+        var pause = UndoPause()
         var made: [String: Int] = [:]      // corrections made in this message, and `erased` at that time
         var erased = 0                     // presses of Backspace
         var typed = 0                      // keys since the last look
@@ -57,11 +57,10 @@ final class Engine {
     private var session: Session?
     private struct Batch { let field: Field; let fixes: [Fix] }
     private var undo: [Batch] = []
-    private var undone: [String: Int] = [:] // times each correction was undone
     private var input = InputRun()         // recent keys, for terminals
     /// Answers by sentence. A corrected word higher up does not call for
     /// another look at every sentence below.
-    private struct Question: Hashable { let text: String; let refused, ours: Set<String>; let language: Language; let careful, settle: Bool }
+    private struct Question: Hashable { let text: String; let ours: Set<String>; let language: Language; let careful, settle: Bool }
     private var cache: [Question: [Gemma.Edit]] = [:]
     private var screen: (field: Field, words: [String: Int], at: ContinuousClock.Instant)?
 
@@ -285,24 +284,20 @@ final class Engine {
         var page = try field.page(input)
         observe(page)
         let settle = next != .words
-        let disliked = undone.filter { $0.value > 1 }.keys
         var made: [Fix] = []
         var failure: Error?
         held = [:]
         for piece in Piece.around(page, above: 6, everything: everything, settle: settle, surface: field.surface) {
             try Task.checkCancellation()
             guard everything || piece.current || session?.mine.contains(piece.line) == true else { continue }
-            // A word the person wanted stays. No second guess replaces it.
-            let refused = (session?.refused ?? []).union(disliked)
-            let kept = refused.compactMap { $0.split(separator: ">").first.map(String.init) }.filter { !$0.contains(" ") }
             let (language, sure) = Language.of(piece.text, before: piece.before, usual: session?.language)
             if sure, piece.current { session?.language = language }
             let ours = language != .english ? session?.accents ?? [] : []
-            let question = Question(text: piece.text, refused: refused, ours: ours.isEmpty ? [] : ours.intersection(Sentence.words(piece.text)), language: language,
+            let question = Question(text: piece.text, ours: ours.isEmpty ? [] : ours.intersection(Sentence.words(piece.text)), language: language,
                                     careful: language != .english && Sentence.careful(piece.text, before: piece.before, ours: ours, language),
                                     settle: settle)
             if cache[question]?.isEmpty == true { continue }
-            let sentence = Sentence(piece.text, before: piece.before, keep: Set(kept), refused: refused, ours: ours, usual: session?.language, settle: settle)
+            let sentence = Sentence(piece.text, before: piece.before, ours: ours, usual: session?.language, settle: settle)
             let edits: [Gemma.Edit]
             if let known = cache[question] { edits = known } else {
                 edits = try await check(sentence)
@@ -364,7 +359,7 @@ final class Engine {
         if now.mine.count > 300 { now.mine = []; now.pasted = [] }
         // A sent message leaves an empty box. The next message starts fresh,
         // so the same typo gets fixed again.
-        func startOver() { now.mine = []; now.pasted = []; now.made = [:]; now.refused = []; now.accents = []; now.erased = 0; now.longest = 0 }
+        func startOver() { now.mine = []; now.pasted = []; now.made = [:]; now.pause = UndoPause(); now.accents = []; now.erased = 0; now.longest = 0 }
         if page.text.allSatisfy(\.isWhitespace) { startOver() }
         // Everything in the box is new, so the person cleared a longer text.
         // After a word or two, an erased correction means "no" instead.
@@ -376,6 +371,7 @@ final class Engine {
             while left < least, old.character(at: left) == text.character(at: left) { left += 1 }
             while right < least - left, old.character(at: old.length - 1 - right) == text.character(at: text.length - 1 - right) { right += 1 }
             let added = NSRange(location: left, length: text.length - left - right)
+            now.pause.changed(at: left, removed: old.length - left - right, inserted: added.length)
             if left == 0, text.length * 2 < old.length { startOver() }
             if added.length > (now.pasting ? now.typed + 2 : now.typed + 24) {
                 if now.pasted.count > 20 { now.pasted.removeFirst() }
@@ -392,6 +388,7 @@ final class Engine {
 
     private func allows(_ fix: Fix, _ edit: Gemma.Edit, _ sentence: Sentence, _ field: Field,
                         _ page: Page, _ everything: Bool) async throws -> Bool {
+        if session?.pause.blocks(fix) == true { hold("undone"); return false }
         let trace = String(fix.context.suffix(14)) + fix.typed
         let copied = session?.pasted.contains { text in
             guard let from = page.find(text, near: fix.start) else { return text.contains(fix.context.suffix(8) + fix.typed) }
@@ -401,7 +398,8 @@ final class Engine {
         // The person erased a correction and typed the same word back. Someone
         // who erases much more is writing the sentence again.
         if let session, let before = session.made[trace + ">" + fix.replacement], session.erased > before, session.erased <= before + 40 {
-            self.session?.refused.insert(fix.pair)
+            self.session?.made.removeValue(forKey: trace + ">" + fix.replacement)
+            self.session?.pause.record(fix)
             hold("retyped")
             return false
         }
@@ -474,7 +472,13 @@ final class Engine {
                 shift += patch.delta
                 let there = NSRange(location: start, length: patch.new.utf16.count)
                 guard NSMaxRange(there) <= result.length, result.string.substring(with: there) == patch.new else { continue }
-                inverse.append(Fix(start: start, typed: fix.replacement, replacement: fix.typed, in: result.text))
+                let reverse = Fix(start: start, typed: fix.replacement, replacement: fix.typed, in: result.text)
+                inverse.append(reverse)
+                session?.pause.changed(at: start, removed: patch.old.utf16.count, inserted: patch.new.utf16.count)
+                if undoing {
+                    session?.pause.record(reverse)
+                    session?.made.removeValue(forKey: String(reverse.context.suffix(14)) + reverse.typed + ">" + reverse.replacement)
+                }
                 session?.mine.formUnion(result.string.substring(with: result.string.lineRange(for: there)).split(whereSeparator: \.isNewline).map(String.init))
                 let erased = session?.erased ?? 0
                 if !undoing, !fix.replacement.allSatisfy(\.isASCII) { session?.accents.formUnion(Sentence.words(fix.replacement)) }
@@ -528,12 +532,7 @@ final class Engine {
             if let field = try? self.focus() {
                 while restored == 0, let batch = self.undo.popLast() {
                     guard batch.field.same(as: field) else { continue }
-                    let pairs = batch.fixes.map { Fix.pair($0.replacement, $0.typed) }
-                    // Leave the words alone in this field. After a second
-                    // undo, leave the word alone everywhere.
-                    pairs.forEach { self.undone[$0, default: 0] += 1 }
                     if self.session?.field.same(as: field) != true { self.session = Session(field: field) }
-                    self.session?.refused.formUnion(pairs)
                     restored = (try? await self.apply(batch.fixes, in: field, undoing: true).made.count) ?? 0
                 }
             }

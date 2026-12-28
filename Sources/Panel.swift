@@ -3,6 +3,7 @@ import SwiftUI
 
 @MainActor
 final class Status: ObservableObject {
+    @Published var setupCounts = Analytics.setupDefault(.standard)
     @Published var enabled = true
     @Published var hasModel = true
     @Published var authorized = false
@@ -28,8 +29,20 @@ final class Status: ObservableObject {
     }
 }
 
+struct CountPreference: View {
+    @Binding var shareCounts: Bool
+
+    var body: some View {
+        Toggle("Share install and weekly usage data", isOn: $shareCounts)
+            .toggleStyle(.checkbox).font(.system(size: 12))
+            .fixedSize(horizontal: false, vertical: true)
+            .help("Send one count when spelling first runs and once each week spelling is on. No typing data or device ID is sent.")
+    }
+}
+
 struct Panel: View {
     @ObservedObject var state: Status
+    @AppStorage("shareCounts") private var shareCounts = false
     let toggle: () -> Void
     let grant: () -> Void
     let setTiming: (CorrectionTiming) -> Void
@@ -144,6 +157,10 @@ struct Panel: View {
                 Spacer()
                 if let page = Product.page { Link("Version \(Product.version)", destination: page).font(.system(size: 12)) }
             }
+            CountPreference(shareCounts: Binding(get: { shareCounts }, set: {
+                shareCounts = $0
+                state.setupCounts = $0
+            }))
             if let error = state.loginProblem { Text(error).font(.caption).foregroundStyle(.orange) }
             HStack(spacing: 5) {
                 Image(systemName: "lock.fill").font(.caption)

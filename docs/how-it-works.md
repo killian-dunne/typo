@@ -15,7 +15,7 @@
 - A clear typo such as "tpying" changes when you press Space. A word with a spare last letter, such as "outf or", waits for the next word, because the letter may belong there. A real word in the wrong place waits for two more words.
 - After a one-second pause, Typo checks the last word too. In web chat boxes, Return waits up to 0.4 seconds for a last check and then sends. In other apps, Return never waits.
 - **Apply fixes** in the menu changes this: wait for a longer pause, or only fix with ⌥S.
-- After a second undo of the same fix, Typo leaves the word alone everywhere until the app restarts.
+- After you press ⌥Z, Typo waits five seconds before making the same correction in the same spot. Other corrections continue as usual.
 
 ## Languages
 
