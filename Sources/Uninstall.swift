@@ -4,7 +4,7 @@ import AppKit
 @MainActor
 enum Uninstall {
     static func ask() {
-        let alert = NSAlert()
+        let alert = Theme.alert()
         alert.messageText = "Uninstall \(Product.name)?"
         alert.informativeText = "This deletes the language model and your settings, removes the app from Accessibility and Login Items, and moves \(Product.name) to the Trash."
         alert.addButton(withTitle: "Uninstall").hasDestructiveAction = true
@@ -31,7 +31,7 @@ enum Uninstall {
         reset.standardError = FileHandle.nullDevice
         if (try? reset.run()) != nil { reset.waitUntilExit() }
         do { try files.trashItem(at: Bundle.main.bundleURL, resultingItemURL: nil) } catch {
-            let alert = NSAlert()
+            let alert = Theme.alert()
             alert.messageText = "One step is left"
             alert.informativeText = "macOS didn’t let \(Product.name) move itself to the Trash. Drag the app from Applications to the Trash."
             alert.runModal()

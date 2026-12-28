@@ -77,9 +77,9 @@ struct Panel: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(Product.name).font(.system(size: 17, weight: .semibold))
                     HStack(spacing: 5) {
-                        Circle().fill(state.running ? Color.green : state.enabled ? Color.orange : Color.secondary)
+                        Circle().fill(state.running ? Color(nsColor: Theme.ink) : state.enabled ? Color(nsColor: Theme.red) : Theme.secondary)
                             .frame(width: 7, height: 7)
-                        Text(state.title).font(.system(size: 12)).foregroundStyle(.secondary)
+                        Text(state.title).font(.system(size: 12)).foregroundStyle(Theme.secondary)
                     }
                 }
                 Spacer()
@@ -92,16 +92,16 @@ struct Panel: View {
                     Button("Set up \(Product.name)", action: setUp).buttonStyle(.borderedProminent)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(12).background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+                .padding(12).background(Theme.accent.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
             } else if !state.authorized {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Allow \(Product.name) to edit the field where you type. In Accessibility, turn on \(Product.name).")
                     Button("Open Accessibility Settings", action: grant).buttonStyle(.borderedProminent)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(12).background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+                .padding(12).background(Theme.accent.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
             } else if let problem = state.modelProblem {
-                Text(problem).foregroundStyle(.orange)
+                Text(problem).foregroundStyle(Theme.accent)
             } else {
                 VStack(alignment: .leading, spacing: 6) {
                     Picker("Apply fixes", selection: Binding(get: { state.timing }, set: setTiming)) {
@@ -113,7 +113,7 @@ struct Panel: View {
                          ? "Press Option+S to check and correct your text."
                          : state.timing == .smart ? "\(Product.name) rereads the whole sentence after every word and fixes earlier words while you type."
                          : "\(Product.name) waits for a pause. Option+S checks your text now.")
-                        .font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .font(.system(size: 12)).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
             VStack(spacing: 10) {
@@ -123,23 +123,23 @@ struct Panel: View {
                 Divider()
                 shortcut("Undo the last fix", "Z")
             }.padding(12)
-             .background(.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
+             .background(Color(nsColor: Theme.paper), in: RoundedRectangle(cornerRadius: 12))
              .overlay(RoundedRectangle(cornerRadius: 12).stroke(.primary.opacity(0.08)))
-            if let error = state.shortcutProblem { Text(error).foregroundStyle(.orange) }
+            if let error = state.shortcutProblem { Text(error).foregroundStyle(Theme.accent) }
             VStack(alignment: .leading, spacing: 6) {
                 Toggle("Use nearby text (OCR)", isOn: Binding(get: { state.ocrEnabled }, set: setOCR))
                     .toggleStyle(.switch).controlSize(.small)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if !state.ocrEnabled {
                     Text("Reads names in the window, so they stay as you typed them. Needs Screen Recording.")
-                        .font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .font(.system(size: 12)).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
                 } else if state.ocrEnabled && !state.screenAccess {
                     Text("OCR needs Screen Recording access. Spelling checks still work without access.")
-                        .font(.system(size: 12)).foregroundStyle(.secondary)
+                        .font(.system(size: 12)).foregroundStyle(Theme.secondary)
                     Button("Open Screen Recording Settings", action: screenSettings)
                 } else if state.ocrEnabled {
                     Text(state.pageStatus ?? "When a word looks odd, \(Product.name) reads nearby text in the window to spot names. No images are saved.")
-                        .font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .font(.system(size: 12)).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
             if state.running {
@@ -148,7 +148,7 @@ struct Panel: View {
                         Text("Last check at \(checked.formatted(date: .omitted, time: .standard))")
                             .font(.system(size: 12, weight: .medium)).monospacedDigit()
                     }
-                    Text(state.detail).font(.system(size: 12)).foregroundStyle(.secondary)
+                    Text(state.detail).font(.system(size: 12)).foregroundStyle(Theme.secondary)
                 }
             }
             Divider()
@@ -161,7 +161,7 @@ struct Panel: View {
                 shareCounts = $0
                 state.setupCounts = $0
             }))
-            if let error = state.loginProblem { Text(error).font(.caption).foregroundStyle(.orange) }
+            if let error = state.loginProblem { Text(error).font(.caption).foregroundStyle(Theme.accent) }
             HStack(spacing: 5) {
                 Image(systemName: "lock.fill").font(.caption)
                 Text("Text stays on your Mac").font(.system(size: 12))
@@ -169,9 +169,10 @@ struct Panel: View {
                 Button("Uninstall…", action: uninstall).buttonStyle(.plain)
                 Text("·").accessibilityHidden(true)
                 Button("Quit", action: quit).buttonStyle(.plain).accessibilityLabel("Quit \(Product.name)")
-            }.foregroundStyle(.secondary)
+            }.foregroundStyle(Theme.secondary)
         }.font(.system(size: 13))
          .padding(18).frame(width: 318, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+         .typoSurface()
     }
 }
 
@@ -185,10 +186,10 @@ final class Feedback {
         hud?.orderOut(nil)
         guard let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) else { return }
         let label = HStack(spacing: 9) {
-            Image(systemName: icon).foregroundStyle(Color(red: 0.6, green: 0.96, blue: 0.88))
-            Text(message).foregroundStyle(.white).font(.system(size: 14, weight: .medium))
+            Image(systemName: icon).foregroundStyle(Theme.accent)
+            Text(message).foregroundStyle(Color(nsColor: Theme.ink)).font(.system(size: 14, weight: .medium))
         }.padding(.horizontal, 17).padding(.vertical, 11)
-         .background(Color.black.opacity(0.84), in: Capsule())
+         .background(Color(nsColor: Theme.cream), in: Capsule())
         let view = NSHostingView(rootView: label)
         let size = view.fittingSize
         let box = NSRect(x: screen.visibleFrame.midX - size.width / 2, y: top ? screen.visibleFrame.maxY - size.height - 12 : screen.visibleFrame.minY + 68,

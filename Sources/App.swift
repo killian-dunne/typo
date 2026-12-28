@@ -9,6 +9,12 @@ final class App: NSObject, NSApplicationDelegate {
     private let analytics = Analytics()
     private let feedback = Feedback()
     private let popover = NSPopover()
+    private lazy var menuMark: NSImage = {
+        let image = NSImage(contentsOf: Bundle.main.url(forResource: "Menu", withExtension: "svg")!)!
+        image.size = NSSize(width: 18, height: 18)
+        image.isTemplate = true
+        return image
+    }()
     private var item: NSStatusItem!
     private var shortcuts: Shortcuts?
     private var timer: Timer?
@@ -25,7 +31,7 @@ final class App: NSObject, NSApplicationDelegate {
         let app = NSApplication.shared
         if Background.isMisplaced {
             app.setActivationPolicy(.regular)
-            let alert = NSAlert()
+            let alert = Theme.alert()
             alert.messageText = "Move \(Product.name) to Applications first"
             alert.informativeText = "Drag \(Product.name) into the Applications folder, then open it from there."
             app.activate(ignoringOtherApps: true)
@@ -35,7 +41,7 @@ final class App: NSObject, NSApplicationDelegate {
         guard Background.begin() else { exit(0) }
         if Background.isStuck {
             app.setActivationPolicy(.regular)
-            let alert = NSAlert()
+            let alert = Theme.alert()
             alert.messageText = "\(Product.name) keeps closing"
             alert.informativeText = "The app stopped four times in two minutes. Please report the problem with your Mac’s model and macOS version."
             alert.addButton(withTitle: "Quit")
@@ -66,6 +72,7 @@ final class App: NSObject, NSApplicationDelegate {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.target = self
         item.button?.action = #selector(menu)
+        popover.appearance = NSAppearance(named: .aqua)
         popover.behavior = .transient
         popover.contentViewController = NSHostingController(rootView: Panel(state: state,
             toggle: { [weak self] in self?.toggle() },
@@ -126,6 +133,9 @@ final class App: NSObject, NSApplicationDelegate {
         if welcome == nil {
             let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
             window.title = Product.name
+            window.appearance = NSAppearance(named: .aqua)
+            window.backgroundColor = Theme.cream
+            window.titlebarAppearsTransparent = true
             window.isReleasedWhenClosed = false
             window.contentViewController = NSHostingController(rootView: Welcome(state: state, download: download,
                 grant: { [weak self] in self?.askForAccess() }, close: { [weak self] in self?.welcome?.close() }))
@@ -202,8 +212,8 @@ final class App: NSObject, NSApplicationDelegate {
         analytics.reportIfDue(running: state.running)
         let label = Product.name + " · " + state.title
         if item.button?.toolTip != label {
-            let symbol = state.running ? "textformat.abc" : state.enabled ? "exclamationmark.triangle" : "pause.circle"
-            item.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)
+            let symbol = state.enabled ? "exclamationmark.triangle" : "pause.circle"
+            item.button?.image = state.running ? menuMark : NSImage(systemSymbolName: symbol, accessibilityDescription: label)
             item.button?.toolTip = label
             item.button?.setAccessibilityLabel(label)
             UserDefaults.standard.set(state.title, forKey: "lastStatus")

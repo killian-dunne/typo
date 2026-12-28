@@ -81,7 +81,9 @@ case "${1:-build}" in
     exit 0
     ;;
   panel)
-    swiftc "${flags[@]}" Sources/{Product,Analytics,Model,Timing,Panel,Welcome}.swift Tests/PanelTests.swift -o .build/PanelTests
+    mkdir -p .build/AppIcon.iconset
+    swift Tools/Icon.swift .build/AppIcon.iconset
+    swiftc "${flags[@]}" Sources/{Product,Analytics,Model,Timing,Theme,Panel,Welcome}.swift Tests/PanelTests.swift -o .build/PanelTests
     .build/PanelTests
     exit 0
     ;;
@@ -102,11 +104,11 @@ plutil -replace NSAccessibilityUsageDescription -string "$name uses Accessibilit
 agent="$out/Contents/Library/LaunchAgents/$id.agent.plist"
 sed "s/ID/$id/; s/NAME/$name/" Agent.plist > "$agent"
 plutil -lint "$out/Contents/Info.plist" "$agent"
-cp LICENSE NOTICES.md "$out/Contents/Resources/"
+cp Tools/Menu.svg LICENSE NOTICES.md "$out/Contents/Resources/"
 swift Tools/Icon.swift .build/AppIcon.iconset
 iconutil -c icns .build/AppIcon.iconset -o "$out/Contents/Resources/AppIcon.icns"
 swiftc "${flags[@]}" "${bridge[@]}" -O -whole-module-optimization "${engine[@]}" \
-    Sources/{App,Analytics,Background,Shortcuts,Panel,Welcome,Uninstall}.swift -o "$out/Contents/MacOS/$name"
+    Sources/{App,Analytics,Background,Shortcuts,Theme,Panel,Welcome,Uninstall}.swift -o "$out/Contents/MacOS/$name"
 strip -x "$out/Contents/MacOS/$name"
 # macOS ties the Accessibility permission to the bundle ID and the team, so
 # the permission survives an update. Without the certificate, the build gets a
